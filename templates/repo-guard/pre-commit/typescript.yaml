@@ -26,9 +26,38 @@
       - id: tsc-noemit
         name: tsc --noEmit
         entry: >-
-          bash -lc 'if [ -x ./node_modules/.bin/tsc ]; then
-          ./node_modules/.bin/tsc --noEmit; else tsc --noEmit; fi' --
+          bash -lc 'root=$(pwd -P); status=0; seen="|"; matched=0;
+          for f in "$@"; do
+            d=$(dirname "$f");
+            while :; do
+              if [ -f "$d/tsconfig.json" ]; then
+                case "$seen" in
+                  *"|$d|"*) ;;
+                  *)
+                    seen="$seen$d|"; matched=1;
+                    if [ -x "$d/node_modules/.bin/tsc" ]; then
+                      (cd "$d" && ./node_modules/.bin/tsc --noEmit) || status=$?;
+                    elif [ -x "$root/node_modules/.bin/tsc" ]; then
+                      (cd "$d" && "$root/node_modules/.bin/tsc" --noEmit) || status=$?;
+                    else
+                      (cd "$d" && tsc --noEmit) || status=$?;
+                    fi
+                    ;;
+                esac;
+                break;
+              fi;
+              if [ "$d" = "." ]; then break; fi;
+              d=$(dirname "$d");
+            done;
+          done;
+          if [ "$matched" -eq 0 ]; then
+            if [ -x ./node_modules/.bin/tsc ]; then
+              ./node_modules/.bin/tsc --noEmit || status=$?;
+            else
+              tsc --noEmit || status=$?;
+            fi;
+          fi;
+          exit "$status"' --
         language: system
         files: \.(ts|tsx|mts|cts)$
-        pass_filenames: false
 # repo-guard:typescript:end

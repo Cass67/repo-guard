@@ -3,12 +3,12 @@
     hooks:
       - id: gofmt
         name: gofmt
-        entry: bash -lc 'gofmt -w "$@"'
+        entry: bash -lc 'gofmt -w "$@"' --
         language: system
         files: \.go$
       - id: goimports
         name: goimports
-        entry: bash -lc 'goimports -w "$@"'
+        entry: bash -lc 'goimports -w "$@"' --
         language: system
         files: \.go$
       - id: go-vet

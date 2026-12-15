@@ -40,6 +40,8 @@ container_repo="$tmp_root/container-repo"
 mkdir -p "$container_repo"
 printf 'FROM python:3.12-slim\n' >"$container_repo/Dockerfile"
 "$script" --langs containers --no-install "$container_repo" >/dev/null
+go_repo="$tmp_root/go-repo"
+"$script" --langs go --no-install "$go_repo" >/dev/null
 mkdir -p "$target_repo"
 printf 'Legacy repo agent note\n' >"$target_repo/AGENTS.md"
 "$script" --langs python,typescript --no-install "$target_repo" >/dev/null
@@ -116,6 +118,8 @@ grep -Fq "\$VIRTUAL_ENV/bin/ruff" "$target_repo/.pre-commit-config.yaml"
 grep -Fq "./.venv/bin/ruff" "$target_repo/.pre-commit-config.yaml"
 grep -Fq "./node_modules/.bin/eslint" "$target_repo/.pre-commit-config.yaml"
 grep -Fq "./node_modules/.bin/tsc --noEmit" "$target_repo/.pre-commit-config.yaml"
+grep -Fq "entry: bash -lc 'gofmt -w \"\$@\"' --" "$go_repo/.pre-commit-config.yaml"
+grep -Fq "entry: bash -lc 'goimports -w \"\$@\"' --" "$go_repo/.pre-commit-config.yaml"
 grep -Fq "exclude: ^\\.pre-commit-config\\.yaml$" "$target_repo/.pre-commit-config.yaml"
 grep -Fq "name: ruff check" "$target_repo/.pre-commit-config.yaml"
 if grep -Fq "name: stale ruff check" "$target_repo/.pre-commit-config.yaml"; then
@@ -153,6 +157,25 @@ test -f "$git_target_repo/.git/hooks/pre-commit"
   # eslint must skip (exit 0) when the repo has no ESLint config
   printf 'export const x = 1;\n' >skip-lint.ts
   pre-commit run eslint --files skip-lint.ts >/dev/null
+  # tsc must find a nested tsconfig and use that project's local binary
+  mkdir -p web/src web/node_modules/.bin
+  printf '{"compilerOptions":{}}\n' >web/tsconfig.json
+  printf 'export const x = 1;\n' >web/src/a.ts
+  cat >web/node_modules/.bin/tsc <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+[ "${PWD##*/}" = web ] || exit 9
+[ "${1:-}" = --noEmit ] || exit 8
+printf 'ran\n' >"$TSC_MARKER"
+exit "${FAKE_TSC_EXIT:-0}"
+EOF
+  chmod +x web/node_modules/.bin/tsc
+  TSC_MARKER="$tmp_root/tsc-marker" pre-commit run tsc-noemit --files web/src/a.ts >/dev/null
+  grep -Fqx ran "$tmp_root/tsc-marker"
+  if TSC_MARKER="$tmp_root/tsc-marker-fail" FAKE_TSC_EXIT=1 \
+    pre-commit run tsc-noemit --files web/src/a.ts >/dev/null; then
+    fail "tsc-noemit ignored a failing nested project"
+  fi
 )
 
 if python3 - "$repo_root" <<'PY'

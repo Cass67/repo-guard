@@ -395,7 +395,9 @@ Language fragments currently add:
 - Rust: `cargo fmt`, `cargo clippy`, `cargo audit`
 - C/C++: `cppcheck`, with `clang-format` and `clang-tidy` when installed
 - JavaScript: local-or-global `eslint` and `prettier`
-- TypeScript: local-or-global `eslint`, `prettier`, and `tsc`
+- TypeScript: local-or-global `eslint`, `prettier`, and `tsc`; the `tsc` hook
+  walks up from each staged file to its nearest `tsconfig.json` and runs that
+  project's local `node_modules/.bin/tsc` (falling back to repo-root/global)
 
 The `eslint` hook skips (exit 0) when the target repo has no ESLint config, so it does not fail on repos that have not configured ESLint yet. It runs as soon as an `eslint.config.*` (or legacy `.eslintrc*`, or `package.json` `eslintConfig`) is present.
 - Ansible: `yamllint`, `ansible-lint`, and `djlint`
@@ -422,7 +424,9 @@ Some tools still require manual installation on some platforms. `repo-guard` pri
 When a repo-local or active environment exists, generated hooks prefer those tools first:
 
 - Python hooks prefer `$VIRTUAL_ENV/bin`, then `./.venv/bin`, then `./venv/bin`
-- JavaScript and TypeScript hooks prefer `./node_modules/.bin`
+- JavaScript and TypeScript hooks prefer `./node_modules/.bin`; `tsc` resolves
+  the nearest `tsconfig.json` project for each staged file, including nested
+  frontends such as `web/tsconfig.json`
 
 ## Shell Alias
 
