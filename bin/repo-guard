@@ -676,7 +676,7 @@ add_implied_langs() {
     add_selected_lang osv
   fi
   if [ -e "$repo_root/.git" ] &&
-    git -C "$repo_root" remote -v 2>/dev/null | grep -q 'github\.com[:/]'; then
+    grep -q 'github\.com[:/]' < <(git -C "$repo_root" remote -v 2>/dev/null); then
     add_selected_lang actions
   fi
 }
@@ -1004,7 +1004,7 @@ install_python_cli() {
   fi
 
   if command -v pipx >/dev/null 2>&1; then
-    if pipx list --short 2>/dev/null | grep -Fqx "$package"; then
+    if grep -Fqx "$package" < <(pipx list --short 2>/dev/null); then
       return
     fi
     pipx install "$package"
@@ -1504,7 +1504,7 @@ install_ci_workflow() {
   if [ ! -e "$repo_root/.git" ]; then
     return
   fi
-  if ! git -C "$repo_root" remote -v 2>/dev/null | grep -q 'github\.com[:/]'; then
+  if ! grep -q 'github\.com[:/]' < <(git -C "$repo_root" remote -v 2>/dev/null); then
     return
   fi
   install_managed_file "$template_dir/github-workflow.yml" "$repo_root/.github/workflows/repo-guard.yml"

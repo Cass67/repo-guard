@@ -60,7 +60,7 @@ mkdir -p "$no_rg_bin"
 for d in /usr/bin /bin /usr/sbin /sbin; do
   for t in "$d"/*; do
     n=${t##*/}
-    [ "$n" = rg ] || [ -e "$no_rg_bin/$n" ] || ln -s "$t" "$no_rg_bin/$n"
+    [ "$n" = rg ] || [ -e "$no_rg_bin/$n" ] || [ -L "$no_rg_bin/$n" ] || ln -s "$t" "$no_rg_bin/$n"
   done
 done
 missing_rg_path_value="$missing_rg_dir:$no_rg_bin"
@@ -349,8 +349,8 @@ if [ -s "$run_log" ]; then
 fi
 
 help_output="$("$script" --help)"
-printf '%s\n' "$help_output" | grep -Fq 'repo-guard run [--json] [--deep] [repo-path]'
-printf '%s\n' "$help_output" | grep -Fq -- '--json             emit one normalized JSON result object to stdout'
+grep -Fq 'repo-guard run [--json] [--deep] [repo-path]' <<<"$help_output"
+grep -Fq -- '--json             emit one normalized JSON result object to stdout' <<<"$help_output"
 
 if env PATH="$path_value" RUN_MODE=json \
   PIP_AUDIT_JSON="$tmp_root/pip-audit.json" \
